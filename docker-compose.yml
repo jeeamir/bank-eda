@@ -88,6 +88,36 @@ services:
       timeout: 5s
       retries: 20
 
+  account-service:
+    build: ./account-service
+    container_name: account-service
+    restart: unless-stopped
+    ports:
+      - "8003:8000"
+    environment:
+      DATABASE_URL: mysql+pymysql://${ACCOUNT_DB_USER}:${ACCOUNT_DB_PASSWORD}@account_db:3306/${ACCOUNT_DB_NAME}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      account_db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    restart: unless-stopped
+    ports:
+      - "8004:8000"
+    environment:
+      MONGO_URL: mongodb://${NOTIFICATION_DB_USER}:${NOTIFICATION_DB_PASSWORD}@notification_db:27017/?authSource=admin
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      notification_db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
   kafka:
     image: apache/kafka:3.8.0
     container_name: kafka-kraft

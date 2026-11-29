@@ -37,12 +37,24 @@ def get_by_id(cur, tx_id: UUID):
         return None
 
     cur.execute("""
-        SELECT status, reason, changed_at
-        FROM transaction_status_history
-        WHERE transaction_id = %s
-        ORDER BY id
+        SELECT status, reason, changed_at FROM transaction_status_history WHERE transaction_id = %s ORDER BY id
         """,
         (str(tx_id),),
     )
     tx["history"] = cur.fetchall()
     return tx
+
+
+def update_status(cur, tx_id: UUID, status: TransactionStatus, reason: str | None = None, risk_score: int | None = None, failure_reason: str | None = None) -> bool:
+    cur.execute("""
+        UPDATE transactions SET status = %s, risk_score = COALESCE(%s, risk_score), failure_reason = COALESCE(%s, failure_reason), updated_at = now() WHERE id = %s AND status <> %s
+
+    """,
+        (status.value, risk_score, failure_reason, str(tx_id), status.value),
+    )
+
+    if cur.rowcount > 0:
+        add_history(cur, tx_id, status, reason)
+        return True
+    return False
+

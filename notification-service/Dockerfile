@@ -11,7 +11,8 @@ RUN pip install -r requirements.txt
 
 COPY app ./app
 
-RUN useradd --create-home --uid 1000 appuser
+# make the code readable for the non-root user, whatever the file modes on the host are
+RUN chmod -R a+rX /service && useradd --create-home --uid 1000 appuser
 USER appuser
 
 EXPOSE 8000

@@ -50,7 +50,20 @@ services:
       timeout: 5s
       retries: 5
 
-
+  fraud-service:
+    build: ./fraud-service
+    container_name: fraud-service
+    restart: unless-stopped
+    ports:
+      - "8002:8000"
+    environment:
+      DATABASE_URL: postgresql://${FRAUD_DB_USER}:${FRAUD_DB_PASSWORD}@fraud_db:5432/${FRAUD_DB_NAME}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      fraud_db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
 
   account_db:
     image: mysql:8.0

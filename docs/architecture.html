@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #ffffff; }
+  svg { display: block; font-family: "Liberation Sans", Arial, "Inter", sans-serif; }
+  .title { font-size: 24px; font-weight: 700; fill: #222; }
+  .name  { font-size: 17px; font-weight: 700; fill: #222; }
+  .role  { font-size: 13px; fill: #555; }
+  .small { font-size: 12px; fill: #555; }
+  .ev    { font-size: 13px; fill: #222; }
+  .topic { font-size: 14px; font-weight: 700; fill: #333; }
+  .svc   { fill: #eaf1fb; stroke: #4a6fa5; stroke-width: 1.5; }
+  .db    { fill: #f4f4f4; stroke: #777; stroke-width: 1.5; }
+  .pub   { stroke: #333; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .sub   { stroke: #333; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#a); }
+</style></head>
+<body>
+<svg width="1460" height="1095" viewBox="0 0 1460 1095">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#333"/>
+    </marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4a6fa5"/>
+    </marker>
+  </defs>
+
+  <text class="title" x="40" y="48">Bank Transfers with Fraud Detection — Event-Driven Architecture</text>
+
+  <!-- ===== Databases (top) ===== -->
+  <g class="db">
+    <path d="M360 92 v52 a80 10 0 0 0 160 0 v-52"/><ellipse cx="440" cy="92" rx="80" ry="10"/>
+    <path d="M150 92 v52 a80 10 0 0 0 160 0 v-52"/><ellipse cx="230" cy="92" rx="80" ry="10"/>
+    <path d="M1020 92 v52 a80 10 0 0 0 160 0 v-52"/><ellipse cx="1100" cy="92" rx="80" ry="10"/>
+  </g>
+  <text class="name" x="440" y="124" text-anchor="middle" style="font-size:15px">PostgreSQL</text>
+  <text class="small" x="440" y="142" text-anchor="middle">transaction_db (primary)</text>
+  <text class="name" x="230" y="124" text-anchor="middle" style="font-size:15px">PostgreSQL</text>
+  <text class="small" x="230" y="142" text-anchor="middle">read replica (GET)</text>
+  <text class="small" x="336" y="110" text-anchor="middle" style="fill:#4a6fa5;font-size:10px">WAL</text>
+  <line x1="360" y1="118" x2="313" y2="118" stroke="#4a6fa5" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#b)"/>
+  <text class="name" x="1100" y="124" text-anchor="middle" style="font-size:15px">PostgreSQL</text>
+  <text class="small" x="1100" y="142" text-anchor="middle">fraud_db</text>
+  <line x1="440" y1="156" x2="440" y2="198" stroke="#777" stroke-width="1.5"/>
+  <line x1="1100" y1="156" x2="1100" y2="198" stroke="#777" stroke-width="1.5"/>
+
+  <!-- ===== Client ===== -->
+  <rect x="40" y="220" width="130" height="60" rx="6" fill="#fff" stroke="#777" stroke-width="1.5"/>
+  <text class="name" x="105" y="246" text-anchor="middle">Client</text>
+  <text class="small" x="105" y="266" text-anchor="middle">REST API</text>
+  <line class="pub" x1="170" y1="250" x2="196" y2="250"/>
+
+  <!-- ===== Services (top) ===== -->
+  <rect class="svc" x="200" y="200" width="480" height="100" rx="8"/>
+  <text class="name" x="440" y="236" text-anchor="middle">Transaction Service</text>
+  <text class="role" x="440" y="260" text-anchor="middle">Creates transfers, tracks their status</text>
+  <text class="small" x="440" y="282" text-anchor="middle">Producer (Transactional Outbox) + Consumer</text>
+
+  <rect class="svc" x="872" y="188" width="480" height="100" rx="8"/>
+  <rect class="svc" x="866" y="194" width="480" height="100" rx="8"/>
+  <rect class="svc" x="860" y="200" width="480" height="100" rx="8"/>
+  <text class="name" x="1100" y="236" text-anchor="middle">Fraud Detection Service × 3</text>
+  <text class="role" x="1100" y="260" text-anchor="middle">Calculates risk score, approves or blocks a transfer</text>
+  <text class="small" x="1100" y="282" text-anchor="middle">Consumer + Producer · 3 instances in one consumer group</text>
+
+  <!-- ===== Kafka ===== -->
+  <rect x="120" y="400" width="1300" height="300" rx="8" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+  <text class="name" x="140" y="428">Apache Kafka</text>
+  <text class="small" x="262" y="428">(KRaft · RF=3 · min ISR=2)</text>
+  <g><rect x="1185" y="412" width="70" height="24" rx="4" fill="#fff" stroke="#777"/><text class="small" x="1220" y="429" text-anchor="middle">kafka-1</text>
+  <rect x="1263" y="412" width="70" height="24" rx="4" fill="#fff" stroke="#777"/><text class="small" x="1298" y="429" text-anchor="middle">kafka-2</text>
+  <rect x="1341" y="412" width="70" height="24" rx="4" fill="#fff" stroke="#777"/><text class="small" x="1376" y="429" text-anchor="middle">kafka-3</text></g>
+  <rect x="160" y="448" width="1220" height="42" rx="4" fill="#fff" stroke="#999"/>
+  <rect x="160" y="508" width="1220" height="42" rx="4" fill="#fff" stroke="#999"/>
+  <rect x="160" y="568" width="1220" height="42" rx="4" fill="#fff" stroke="#999"/>
+  <rect x="160" y="628" width="1220" height="42" rx="4" fill="#fdf3f2" stroke="#c0504d" stroke-dasharray="5 3"/>
+  <rect x="700" y="457" width="42" height="24" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="721" y="474" text-anchor="middle" style="font-weight:700;fill:#6b5a35">P0</text><rect x="750" y="457" width="42" height="24" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="771" y="474" text-anchor="middle" style="font-weight:700;fill:#6b5a35">P1</text><rect x="800" y="457" width="42" height="24" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="821" y="474" text-anchor="middle" style="font-weight:700;fill:#6b5a35">P2</text><rect x="700" y="517" width="42" height="24" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="721" y="534" text-anchor="middle" style="font-weight:700;fill:#6b5a35">P0</text><rect x="750" y="517" width="42" height="24" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="771" y="534" text-anchor="middle" style="font-weight:700;fill:#6b5a35">P1</text><rect x="800" y="517" width="42" height="24" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="821" y="534" text-anchor="middle" style="font-weight:700;fill:#6b5a35">P2</text><rect x="700" y="577" width="42" height="24" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="721" y="594" text-anchor="middle" style="font-weight:700;fill:#6b5a35">P0</text><rect x="750" y="577" width="42" height="24" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="771" y="594" text-anchor="middle" style="font-weight:700;fill:#6b5a35">P1</text><rect x="800" y="577" width="42" height="24" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="821" y="594" text-anchor="middle" style="font-weight:700;fill:#6b5a35">P2</text>
+  <text class="topic" x="1366" y="474" text-anchor="end">topic: transactions</text><text class="small" x="1366" y="486" text-anchor="end" style="font-size:10px">key = from_account</text>
+  <text class="topic" x="1366" y="534" text-anchor="end">topic: fraud-results</text>
+  <text class="topic" x="1366" y="594" text-anchor="end">topic: account-events</text>
+  <text class="topic" x="1366" y="654" text-anchor="end" style="fill:#a33">dead-letter topics: *.dlq</text>
+  <text class="small" x="690" y="654" style="fill:#a33">after 3 retries (0.5 s / 1 s / 2 s backoff)</text>
+
+  <g transform="translate(0,60)">
+<!-- ===== Services (bottom) ===== -->
+  <rect class="svc" x="200" y="760" width="480" height="100" rx="8"/>
+  <text class="name" x="440" y="796" text-anchor="middle">Account Service</text>
+  <text class="role" x="440" y="820" text-anchor="middle">Keeps balances, moves money between accounts</text>
+  <text class="small" x="440" y="842" text-anchor="middle">Consumer + Producer</text>
+
+  <rect class="svc" x="860" y="760" width="480" height="100" rx="8"/>
+  <text class="name" x="1100" y="796" text-anchor="middle">Notification Service</text>
+  <text class="role" x="1100" y="820" text-anchor="middle">Saves notifications for customers</text>
+  <text class="small" x="1100" y="842" text-anchor="middle">Consumer</text>
+
+  <!-- ===== Databases (bottom) ===== -->
+  <line x1="440" y1="860" x2="440" y2="900" stroke="#777" stroke-width="1.5"/>
+  <line x1="1100" y1="860" x2="1100" y2="900" stroke="#777" stroke-width="1.5"/>
+  <g class="db">
+    <path d="M360 910 v52 a80 10 0 0 0 160 0 v-52"/><ellipse cx="440" cy="910" rx="80" ry="10"/>
+    <path d="M1020 910 v52 a80 10 0 0 0 160 0 v-52"/><ellipse cx="1100" cy="910" rx="80" ry="10"/>
+  </g>
+  <text class="name" x="440" y="942" text-anchor="middle" style="font-size:15px">MySQL</text>
+  <text class="small" x="440" y="960" text-anchor="middle">account_db</text>
+  <text class="name" x="1100" y="942" text-anchor="middle" style="font-size:15px">MongoDB</text>
+  <text class="small" x="1100" y="960" text-anchor="middle">notification_db</text>
+
+  </g>
+<!-- ===== Arrows: Transaction Service ===== -->
+  <line class="pub" x1="260" y1="300" x2="260" y2="446"/>
+  <text class="ev" x="268" y="356">TransactionCreated</text>
+
+  <line class="sub" x1="440" y1="508" x2="440" y2="303"/>
+  <text class="ev" x="448" y="348">TransactionApproved</text>
+  <text class="ev" x="448" y="366">FraudDetected</text>
+
+  <line class="sub" x1="610" y1="568" x2="610" y2="303"/>
+  <text class="ev" x="618" y="348">TransferCompleted</text>
+  <text class="ev" x="618" y="366">TransferFailed</text>
+
+  <!-- ===== Arrows: Fraud Service ===== -->
+  <line class="sub" x1="960" y1="448" x2="960" y2="303"/>
+  <text class="ev" x="968" y="356">TransactionCreated</text>
+
+  <line class="pub" x1="1170" y1="300" x2="1170" y2="506"/>
+  <text class="ev" x="1178" y="348">TransactionApproved</text>
+  <text class="ev" x="1178" y="366">FraudDetected</text>
+
+  <!-- ===== Arrows: Account Service ===== -->
+  <line class="sub" x1="300" y1="550" x2="300" y2="817"/>
+  <text class="ev" x="308" y="760">TransactionApproved</text>
+
+  <line class="pub" x1="560" y1="820" x2="560" y2="612"/>
+  <text class="ev" x="568" y="752">TransferCompleted</text>
+  <text class="ev" x="568" y="770">TransferFailed</text>
+
+  <!-- ===== Arrows: Notification Service ===== -->
+  <line class="sub" x1="960" y1="550" x2="960" y2="817"/>
+  <text class="ev" x="968" y="760">FraudDetected</text>
+
+  <line class="sub" x1="1170" y1="610" x2="1170" y2="817"/>
+  <text class="ev" x="1178" y="752">TransferCompleted</text>
+  <text class="ev" x="1178" y="770">TransferFailed</text>
+
+  <!-- ===== Legend (one line) ===== -->
+  <g transform="translate(120,1070)">
+    <line class="pub" x1="0" y1="0" x2="40" y2="0"/><text class="small" x="50" y="4">publishes event</text>
+    <line class="sub" x1="170" y1="0" x2="210" y2="0"/><text class="small" x="220" y="4">consumes topic</text>
+    <line x1="340" y1="0" x2="380" y2="0" stroke="#4a6fa5" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#b)"/><text class="small" x="390" y="4">DB replication</text>
+    <rect x="510" y="-8" width="30" height="16" rx="3" fill="#f1ead9" stroke="#a8946a"/><text class="small" x="550" y="4">topic partition</text>
+  </g>
+</svg>
+</body></html>

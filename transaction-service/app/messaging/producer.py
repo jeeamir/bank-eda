@@ -12,15 +12,11 @@ class EventProducer:
         self._producer = Producer({
             "bootstrap.servers": settings.kafka_bootstrap_servers,
             "client.id": settings.service_name,
-            # the write is confirmed only when all in-sync replicas (>= min.insync.replicas=2) have it
             "acks": "all",
-            # broker drops duplicates caused by producer retries
             "enable.idempotence": True,
         })
 
     def publish(self, topic: str, key: str, event: dict) -> None:
-        """Send one event and wait for the broker's confirmation.
-        Raises if Kafka did not confirm it, so the caller (outbox relay) can retry later."""
         errors = []
 
         def on_delivery(err, msg):

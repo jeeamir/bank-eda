@@ -8,7 +8,6 @@ def setup_logging() -> None:
         level=settings.log_level,
         format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
     )
-    # uvicorn access logs are noisy during the demo
     logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
 

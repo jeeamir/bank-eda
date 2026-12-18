@@ -19,8 +19,6 @@ import time
 
 from locust import HttpUser, between, task
 
-# many sender accounts -> keys spread over all 3 partitions.
-# Unknown accounts end as FAILED in Account Service, which is fine: we measure the pipeline.
 SENDERS = [f"ACC-{n}" for n in range(5000, 5300)]
 RECEIVERS = ["ACC-1001", "ACC-1002", "ACC-1003", "ACC-1004"]
 FINAL_STATUSES = {"COMPLETED", "FAILED", "REJECTED_FRAUD"}
@@ -60,7 +58,6 @@ class TransferUser(HttpUser):
             time.sleep(0.2)
 
         elapsed_ms = (time.perf_counter() - start) * 1000
-        # report the whole pipeline as its own row in the Locust statistics
         self.environment.events.request.fire(
             request_type="E2E",
             name="transfer -> final status",

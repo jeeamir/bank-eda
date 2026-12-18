@@ -9,7 +9,6 @@ from .events import deserialize
 
 log = get_logger()
 
-# retry policy for a failing handler: 3 more attempts with exponential backoff 0.5s -> 1s -> 2s
 MAX_RETRIES = 3
 BACKOFF_BASE_SEC = 0.5
 DLQ_SUFFIX = ".dlq"
@@ -24,10 +23,8 @@ class EventConsumer:
             "bootstrap.servers": settings.kafka_bootstrap_servers,
             "group.id": settings.consumer_group,
             "auto.offset.reset": "earliest",
-            # offset is committed by hand AFTER processing -> at-least-once delivery
             "enable.auto.commit": False,
         })
-        # used only to move "poison" messages to the dead-letter topic
         self._dlq_producer = Producer({
             "bootstrap.servers": settings.kafka_bootstrap_servers,
             "acks": "all",
@@ -61,7 +58,6 @@ class EventConsumer:
                     continue
 
                 self._process(msg)
-                # commit only after the message was handled or parked in the DLQ
                 self._consumer.commit(message=msg, asynchronous=False)
         finally:
             self._consumer.close()
@@ -71,7 +67,6 @@ class EventConsumer:
         try:
             event = deserialize(msg.value())
         except Exception as exc:
-            # cannot be parsed -> retrying will never help, send straight to the DLQ
             log.error("Malformed message at %s[%s]@%s", msg.topic(), msg.partition(), msg.offset())
             self._send_to_dlq(msg, f"deserialization error: {exc}", attempts=0)
             return
@@ -94,8 +89,6 @@ class EventConsumer:
                 time.sleep(delay)
 
     def _send_to_dlq(self, msg, error: str, attempts: int) -> None:
-        """Park the original message in <topic>.dlq with the reason in headers,
-        so the partition is not blocked and the message can be inspected/replayed later."""
         dlq_topic = msg.topic() + DLQ_SUFFIX
         headers = [
             ("error", error[:500].encode()),

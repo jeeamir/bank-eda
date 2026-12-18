@@ -38,7 +38,6 @@ def get_conn():
 
 @contextmanager
 def get_read_conn():
-    """Read-only queries go to the replica; if it is unavailable, fall back to the primary."""
     url = settings.database_read_url or settings.database_url
     try:
         conn = psycopg2.connect(url, cursor_factory=RealDictCursor, connect_timeout=2)

@@ -2,7 +2,6 @@ import json
 
 
 def add(cur, topic: str, key: str, event: dict) -> None:
-    """Called inside the same transaction as the business change."""
     cur.execute(
         """
         INSERT INTO outbox (event_id, topic, event_key, payload)

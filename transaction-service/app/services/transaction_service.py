@@ -33,8 +33,7 @@ def create_transfer(req: TransferRequest) -> dict:
             "currency": row["currency"],
             "created_at": row["created_at"].isoformat(),
         })
-        # Transactional Outbox: the event is saved in the SAME DB transaction as the transfer.
-        # Either both are committed or neither. OutboxRelay publishes it to Kafka afterwards.
+        # outbox: saved in the same transaction as the transfer
         outbox_repository.add(cur, settings.topic_transactions, key=req.from_account, event=event)
 
     log.info("Transaction %s created: %s -> %s, amount=%s",
@@ -43,7 +42,6 @@ def create_transfer(req: TransferRequest) -> dict:
 
 
 def get_transfer(tx_id: uuid.UUID) -> dict | None:
-    # reads are served by the read replica (streaming replication from the primary)
     with get_read_conn() as conn, conn.cursor() as cur:
         return transaction_repository.get_by_id(cur, tx_id)
 

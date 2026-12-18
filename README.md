@@ -25,62 +25,9 @@ client ──POST /transactions──▶ Transaction Service ──TransactionCr
 
 ## Architecture diagram
 
-```mermaid
-flowchart LR
-    client([Client])
+![Architecture](docs/architecture.png)
 
-    subgraph TS[Transaction Service :8001]
-        tapi[REST API]
-        relay[Outbox relay]
-    end
-    tdb[(PostgreSQL primary<br/>transactions<br/>status_history partitioned<br/>outbox)]
-    trep[(PostgreSQL read replica<br/>streaming WAL)]
-
-    subgraph K[Kafka cluster - KRaft, 3 brokers, RF=3, min ISR=2]
-        t1{{transactions<br/>3 partitions}}
-        t2{{fraud-results<br/>3 partitions}}
-        t3{{account-events<br/>3 partitions}}
-        dlq{{*.dlq topics}}
-    end
-
-    subgraph FS[Fraud Service x3 - one consumer group]
-        f1[fraud-1]
-        f2[fraud-2]
-        f3[fraud-3]
-    end
-    fdb[(PostgreSQL<br/>fraud_checks<br/>blacklist)]
-
-    AS[Account Service :8003]
-    adb[(MySQL<br/>accounts<br/>ledger)]
-
-    NS[Notification Service :8004]
-    ndb[(MongoDB<br/>notifications)]
-
-    client -- POST / GET --> tapi
-    tapi -- "write: transfer + event in 1 ACID tx" --> tdb
-    tapi -- "read" --> trep
-    tdb -. WAL streaming .-> trep
-    relay -- "poll unpublished" --> tdb
-    relay -- TransactionCreated --> t1
-
-    t1 --> f1 & f2 & f3
-    FS --> fdb
-    FS -- "TransactionApproved / FraudDetected" --> t2
-
-    t2 --> AS
-    AS --> adb
-    AS -- "TransferCompleted / TransferFailed" --> t3
-
-    t2 --> tapi
-    t3 --> tapi
-    t2 --> NS
-    t3 --> NS
-    NS --> ndb
-
-    FS -. "failed after retries" .-> dlq
-    AS -.-> dlq
-    NS -.-> dlq
-```
+Source of the diagram: `docs/architecture.html` (SVG).
 
 ## 1. Services
 

@@ -5,8 +5,7 @@ from ..core.logging import get_logger
 from ..db import get_conn, get_read_conn
 from ..domain.enums import EventType, TransactionStatus
 from ..messaging.events import build_event
-from ..messaging.producer import producer
-from ..repositories import transaction_repository
+from ..repositories import outbox_repository, transaction_repository
 from ..schemas.transaction import TransferRequest
 
 log = get_logger()
@@ -26,15 +25,17 @@ def create_transfer(req: TransferRequest) -> dict:
         row = transaction_repository.create(cur, tx_id, req)
         transaction_repository.add_history(cur, tx_id, TransactionStatus.PENDING, "created")
 
-    event = build_event(EventType.TRANSACTION_CREATED, {
-        "transaction_id": str(tx_id),
-        "from_account": req.from_account,
-        "to_account": req.to_account,
-        "amount": str(req.amount),
-        "currency": row["currency"],
-        "created_at": row["created_at"].isoformat(),
-    })
-    producer.publish(settings.topic_transactions, key=req.from_account, event=event)
+        event = build_event(EventType.TRANSACTION_CREATED, {
+            "transaction_id": str(tx_id),
+            "from_account": req.from_account,
+            "to_account": req.to_account,
+            "amount": str(req.amount),
+            "currency": row["currency"],
+            "created_at": row["created_at"].isoformat(),
+        })
+        # Transactional Outbox: the event is saved in the SAME DB transaction as the transfer.
+        # Either both are committed or neither. OutboxRelay publishes it to Kafka afterwards.
+        outbox_repository.add(cur, settings.topic_transactions, key=req.from_account, event=event)
 
     log.info("Transaction %s created: %s -> %s, amount=%s",
              tx_id, req.from_account, req.to_account, req.amount)

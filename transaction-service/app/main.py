@@ -7,6 +7,7 @@ from .core.config import settings
 from .core.logging import get_logger, setup_logging
 from .db import wait_for_db
 from .messaging.consumer import EventConsumer
+from .messaging.outbox_relay import relay
 from .messaging.producer import producer
 from .services import transaction_service
 setup_logging()
@@ -21,8 +22,10 @@ async def lifespan(app: FastAPI):
         transaction_service.handle_event,
     )
     consumer.start()
+    relay.start()
     log.info("Transaction service started")
     yield
+    relay.stop()
     consumer.stop()
     producer.close()
     log.info("Transaction service stopped")

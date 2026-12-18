@@ -16,7 +16,7 @@ COPY migrations ./migrations
 COPY alembic.ini .
 
 # не запускаем сервис от root
-RUN useradd --create-home --uid 1000 appuser
+RUN chmod -R a+rX /service && useradd --create-home --uid 1000 appuser
 USER appuser
 
 EXPOSE 8000

@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     database_url: str
+    # read replica for GET requests; empty -> reads go to the primary
+    database_read_url: str | None = None
     kafka_bootstrap_servers: str
 
     topic_transactions: str = "transactions"

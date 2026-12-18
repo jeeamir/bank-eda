@@ -34,3 +34,19 @@ def get_conn():
         raise
     finally:
         conn.close()
+
+
+@contextmanager
+def get_read_conn():
+    """Read-only queries go to the replica; if it is unavailable, fall back to the primary."""
+    url = settings.database_read_url or settings.database_url
+    try:
+        conn = psycopg2.connect(url, cursor_factory=RealDictCursor, connect_timeout=2)
+    except psycopg2.OperationalError:
+        log.warning("Read replica is unavailable, reading from the primary")
+        conn = psycopg2.connect(settings.database_url, cursor_factory=RealDictCursor)
+    try:
+        yield conn
+    finally:
+        conn.rollback()
+        conn.close()

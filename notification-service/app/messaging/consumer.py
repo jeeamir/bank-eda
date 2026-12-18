@@ -27,8 +27,16 @@ class EventConsumer:
     def stop(self) -> None:
         self._stop_event.set()
 
+    @staticmethod
+    def _on_assign(consumer, partitions) -> None:
+        log.info("Partitions assigned: %s", [f"{p.topic}[{p.partition}]" for p in partitions])
+
+    @staticmethod
+    def _on_revoke(consumer, partitions) -> None:
+        log.info("Partitions revoked: %s", [f"{p.topic}[{p.partition}]" for p in partitions])
+
     def _loop(self) -> None:
-        self._consumer.subscribe(self._topics)
+        self._consumer.subscribe(self._topics, on_assign=self._on_assign, on_revoke=self._on_revoke)
         log.info("Subscribed to %s as group '%s'", self._topics, settings.consumer_group)
         try:
             while not self._stop_event.is_set():
